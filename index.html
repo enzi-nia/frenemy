@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>フレネミー検問所</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: いたずらっぽいけど少し不穏。夜の合コン前、店の入口での「検問」
+   IDEA: スマホ縦持ちの1画面ゲーム。入口の扉に女友達が立ち、本番は4対4の居酒屋テーブル
+   PICTURE: 陰影つきの3D風ちびキャラ。本番はテーブルを囲む8人と、頭上に出るフキダシ
+   COLOUR and TYPE: 夜のプラム地、ブラッシュ色の紙、コーラルの差し色 / Dela Gothic One + Zen Maru Gothic
+   LAYOUT: 最大440pxの縦カラム。上から状態、絵、会話、操作 */
+:root{color-scheme:dark;--bg:#2a0f26;--bg2:#3a1735;--paper:#f8e3dc;--ink:#2a0f26;--txt:#f8e3dc;--mut:#c9a3b8;--acc:#ff5a4e;--ok:#7fd6a6;--line:#5a2a52}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:#1a0818;color:var(--txt);font:16px/1.55 "Zen Maru Gothic",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Dela Gothic One",sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer;border:0;min-height:44px;border-radius:12px;color:inherit}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app{max-width:440px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.scr{flex:1;display:flex;flex-direction:column;min-height:0}
+.intro{padding:20px 20px 24px;overflow-y:auto;gap:14px}
+.noren{display:flex;gap:6px;justify-content:center;height:140px;flex:none}
+.noren span{flex:1;max-width:64px;background:var(--paper);color:var(--ink);border-radius:0 0 10px 10px;font-family:"Dela Gothic One";font-size:28px;writing-mode:vertical-rl;display:grid;place-items:center;animation:sway 4s ease-in-out infinite;transform-origin:top}
+.noren span:nth-child(2){animation-delay:.3s}.noren span:nth-child(3){animation-delay:.6s}.noren span:nth-child(4){animation-delay:.9s}
+@keyframes sway{50%{transform:rotate(2deg)}}
+.intro h1{font-size:36px;color:var(--paper)}
+.intro h1 small{display:block;font:500 15px "Zen Maru Gothic";color:var(--mut);margin-top:8px}
+.lineup{display:flex;justify-content:center;height:120px;flex:none;margin-bottom:-8px}
+.lineup svg{height:100%;margin:0 -14px}
+.intro ol{margin:0;padding-left:1.3em;font-size:15px}
+.intro li{margin-bottom:6px}
+.big{background:var(--acc);color:#fff;font-family:"Dela Gothic One";font-size:20px;padding:12px 24px;box-shadow:0 5px 0 #b8322a;width:100%;flex:none}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b8322a}
+</style>
+<section class="scr intro" id="intro">
+  <div class="noren" aria-hidden="true"><span>合</span><span>コ</span><span>ン</span><span>前</span></div>
+  <h1>フレネミー検問所<small>今夜は4対4の合コン。残り3席に誰を連れて行く？その子、本当に友達？</small></h1>
+  <div class="lineup" id="lineup" aria-hidden="true"></div>
+  <ol>
+    <li>女友達が入口にひとりずつ来る。<b>会話は3回まで</b>。</li>
+    <li>話したらその場で<b>連れて行く／見送る</b>を決める。戻れない。</li>
+    <li>スマホをのぞくのは会話2回分。しかも、ときどきバレて何も見られない。</li>
+    <li>3人決まるまで、友達は次々やってくる。</li>
+    <li><b>少ない質問で見抜くほど眼力ポイント</b>。フレネミーを即見送りなら最大+4。でも良い子を見送ると-3。</li>
+    <li>怪しく見えて、実はめちゃくちゃ良い子もいる。</li>
+    <li>名前・見た目・関係は<b>毎晩シャッフル</b>。中身で見抜け。</li>
+    <li>今夜の客は<b>約7割がフレネミー</b>。</li>
+    <li>フレネミーを連れて行くと、本番で邪魔される。</li>
+  </ol>
+  <button class="big" id="start">検問をはじめる</button>
+</section>
+
+<style>
+.hd{display:flex;align-items:center;gap:10px;padding:10px 14px 6px;flex:none}
+.hd h2{font-size:17px;flex:1;color:var(--paper)}
+.seats{display:flex;gap:6px}
+.seat{width:40px;height:40px;border-radius:50%;background:var(--bg2);border:2px dashed var(--line);overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--mut)}
+.seat.on{border:2px solid var(--paper);background:#5a2a52}
+.seat svg{width:100%;height:100%}
+.memo{background:var(--paper);color:var(--ink);font-weight:700;font-size:14px;padding:0 12px;min-height:40px}
+.cnt{font-size:13px;color:var(--mut);padding:0 14px 6px;display:flex;justify-content:space-between;flex:none}
+.cnt b{color:var(--paper)}
+.door{flex:none;height:clamp(190px,33dvh,300px);margin:0 14px;border-radius:120px 120px 16px 16px;border:8px solid #6b3a2a;background:radial-gradient(ellipse at 50% 30%,#6a2c60,#2f1230 75%);position:relative;overflow:hidden;box-shadow:inset 0 -40px 50px #0007}
+.door .floor{position:absolute;inset:auto 0 0;height:18%;background:linear-gradient(#3d1a2e,#1a0818)}
+.door svg{position:absolute;left:50%;bottom:0;height:92%;transform:translateX(-50%);animation:walk .55s cubic-bezier(.3,1.4,.6,1)}
+@keyframes walk{from{transform:translate(-50%,40px) scale(.8);opacity:0}}
+.door .tag{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);border-radius:99px;padding:3px 14px;white-space:nowrap;font-weight:700;z-index:2;font-size:15px}
+.door .tag small{color:#8a5a78;font-weight:500;margin-left:6px;font-size:13px}
+.log{flex:1;min-height:90px;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.b{background:var(--paper);color:var(--ink);border-radius:16px 16px 16px 4px;padding:8px 12px;max-width:88%;font-size:15px;animation:pop .25s}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.me{align-self:flex-end;background:#5a2a52;color:var(--paper);border-radius:16px 16px 4px 16px}
+.ph{align-self:stretch;background:#140712;border:1px solid var(--line);color:#e9d6e2;border-radius:12px;padding:8px 12px;font-size:15px;animation:pop .25s}
+.ph i{display:block;font-style:normal;color:var(--mut);font-size:13px}
+.ctl{flex:none;padding:8px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.act{background:var(--bg2);border:1.5px solid var(--line);padding:6px 8px;font-size:14px;line-height:1.3}
+.act:disabled{opacity:.3;cursor:default}
+.act small{display:block;font-size:11px;color:var(--mut)}
+.meta{font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
+.dec{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.yes{background:var(--ok);color:#10301f;font-weight:700;font-size:17px;box-shadow:0 4px 0 #3f9a6c;line-height:1.2;padding:6px}
+.yes small,.no small{display:block;font-size:12px;font-weight:500;opacity:.85}
+.no{background:var(--acc);color:#fff;font-weight:700;font-size:17px;box-shadow:0 4px 0 #b8322a;line-height:1.2;padding:6px}
+.yes:active,.no:active{transform:translateY(3px);box-shadow:none}
+.sheet{position:absolute;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end}
+.sheet>div{background:var(--paper);color:var(--ink);border-radius:20px 20px 0 0;padding:18px 20px 24px;width:100%;max-height:80%;overflow-y:auto;font-size:15px;animation:up .25s}
+@keyframes up{from{transform:translateY(40%)}}
+.sheet h3{font-size:18px;margin:0 0 8px}
+.sheet ul{margin:0 0 14px;padding-left:1.2em}
+.sheet li{margin-bottom:4px}
+.close{background:var(--ink);color:var(--paper);width:100%;font-weight:700}
+.rev{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:10px;animation:pop .3s}
+.rev.fe{background:radial-gradient(circle at 50% 35%,#5a1a2a,#1a0818 75%)}
+.rev.fr{background:radial-gradient(circle at 50% 35%,#2a3a5a,#0e1220 75%)}
+.rev h3{font-size:28px;text-align:center}
+.rev.fe h3{color:#ff7a6e}.rev.fr h3{color:#9ec8ff}
+.rev .lead{font-size:14px;color:var(--mut);margin:0}
+.rev svg{height:min(30dvh,220px);animation:walk .5s}
+.rev.fr svg{filter:saturate(.7)}
+.rev .say{background:var(--paper);color:var(--ink);border-radius:16px;padding:10px 14px;max-width:100%;position:relative;font-size:16px}
+.rev .say small{display:block;font-size:12px;font-weight:700;color:#8a5a78}
+.rev.fe .say{background:#ffe1dc;box-shadow:0 0 0 3px var(--acc)}
+.rev .nar{font-size:15px;text-align:center;margin:0;padding:8px 12px;border-top:1px solid #ffffff30;border-bottom:1px solid #ffffff30}
+.rev .pts{font-family:"Dela Gothic One";font-size:24px}
+.rev.fe .pts{color:var(--ok)}.rev.fr .pts{color:#ff7a6e}
+.rev button{width:100%;background:var(--paper);color:var(--ink);font-weight:700;font-size:17px}
+</style>
+<section class="scr hide" id="game">
+  <div class="hd"><h2>検問中</h2><div class="seats" id="seats"></div><button class="memo" id="memoB">メモ</button></div>
+  <div class="cnt" id="cnt"></div>
+  <div class="door" id="door"><div class="floor"></div></div>
+  <div class="log" id="log" aria-live="polite"></div>
+  <div class="ctl">
+    <div class="acts" id="acts"></div>
+    <div class="meta"><span id="left"></span><span>見送ると正体がわかる</span></div>
+    <div class="dec"><button class="yes" id="yes">連れて行く</button><button class="no" id="no">見送る</button></div>
+  </div>
+  <div class="rev hide" id="rev"></div>
+  <div class="sheet hide" id="sheet"><div>
+    <h3>今夜のわたしメモ</h3>
+    <ul><li>服：<b>ネイビーのワンピース</b></li><li>狙い：幹事の<b>健太さん</b>（商社・背が高い・犬派）</li><li>お店：恵比寿の和食ダイニング</li><li>男性陣：健太・翔・大輝・蓮</li><li>黒歴史：大学のとき酔って噴水に入った</li></ul>
+    <h3>検問マニュアル</h3>
+    <ul><li>「あなたのため」と言いつつ自分の得の話をする</li><li>その場にいない子の悪口を言う</li><li>あなたの服・狙いの人・秘密を探ってくる</li><li>褒め言葉にトゲがある／比べてくる</li><li>お金・勧誘・別の予定の匂い</li><li>スマホに本音が出ている（ただし会話2回分、約3割でバレて見られない）</li><li>がっついてる・お酒好き・人見知り、は罪じゃない</li><li>毒舌・お金にうるさい・健太を知ってる…でも本心はあんたの味方、という子もいる</li></ul>
+    <h3>眼力ポイント</h3>
+    <ul><li>フレネミーを見送る：質問0回 +4／1回 +3／2回 +2／3回 +1</li><li>フレンドを連れて行く：質問0回 +3／1回 +2／2回 +1</li><li>フレンドを見送る：-3（友情にヒビ）</li><li>名前と見た目は毎晩ランダム。見た目では判断できない</li><li>来る子の約7割がフレネミー</li><li>見送ったらその場で正体がわかる。連れて行った子は本番まで秘密</li></ul>
+    <button class="close" id="closeB">閉じる</button>
+  </div></div>
+</section>
+
+<style>
+.ph2{display:flex;align-items:center;gap:10px;padding:10px 14px;flex:none}
+.ph2 h2{font-size:17px;color:var(--paper);white-space:nowrap}
+.meter{flex:1;height:14px;background:#4a1f45;border-radius:99px;overflow:hidden}
+.meter div{height:100%;width:40%;background:linear-gradient(90deg,var(--acc),#ffb36b);transition:width .6s}
+.heart{font-family:"Dela Gothic One";color:var(--acc);font-size:15px;white-space:nowrap}
+.stage{flex:1;min-height:0;margin:0 8px;border-radius:18px;background:radial-gradient(ellipse at 50% 45%,#ffcf8a40,transparent 60%),linear-gradient(#4a2228,#2e1218);position:relative;overflow:hidden;cursor:pointer;user-select:none}
+.stage.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-8px) rotate(-1deg)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.lamp{position:absolute;left:50%;top:0;width:60%;height:40%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 0,#ffd58a55,transparent 70%)}
+.row{position:absolute;left:0;right:0;display:flex;justify-content:center}
+.row.m{top:3%}.row.w{bottom:0}
+.p{width:25%;aspect-ratio:200/240;transition:transform .25s,filter .25s;filter:brightness(.62) saturate(.8)}
+.p svg{width:100%;height:100%}
+.p.talk{transform:translateY(-5%) scale(1.1);filter:none;z-index:2}
+.nm{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:12px;background:#0008;color:#fff;padding:0 6px;border-radius:6px;white-space:nowrap}
+.p{position:relative}
+.board{position:absolute;left:4%;right:4%;top:44%;height:12%;border-radius:14px;background:linear-gradient(#c99a6a,#8a5a3a);box-shadow:0 10px 16px #0007;display:flex;justify-content:space-around;align-items:center}
+.board i{width:20px;height:28px;border-radius:4px 4px 8px 8px;background:linear-gradient(#ffd56a,#e9a23b);box-shadow:inset 0 5px 0 #fff8}
+.board s{width:34px;height:14px;border-radius:50%;background:#f8e3dc;box-shadow:inset 0 -4px 0 #d9b8a8}
+.bub{position:absolute;left:5%;width:90%;z-index:6;background:#fff;color:var(--ink);border-radius:18px;padding:9px 14px;font-size:16px;line-height:1.45;box-shadow:0 6px 18px #0006;animation:bpop .28s cubic-bezier(.2,1.5,.5,1)}
+.bub small{display:block;font-size:12px;font-weight:700;color:#8a5a78}
+.bub::after{content:"";position:absolute;left:var(--tx,50%);width:18px;height:18px;background:inherit;transform:translateX(-50%) rotate(45deg)}
+.bub.dn::after{top:-8px}.bub.up::after{bottom:-8px}
+.bub.mine{background:#d9ccf0}
+.bub.fe{background:#ffe1dc;box-shadow:0 0 0 3px var(--acc),0 6px 18px #0006}
+.bub.fe small{color:#c9332a}
+@keyframes bpop{from{transform:scale(.6);opacity:0}}
+.cap{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);z-index:6;background:#140712e6;color:#f8e3dc;text-align:center;border-radius:12px;padding:10px 14px;font-size:15px;animation:pop .3s}
+.stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-10deg);font-family:"Dela Gothic One";font-size:32px;padding:6px 18px;border:5px solid;border-radius:12px;white-space:nowrap;z-index:8;animation:stamp .45s cubic-bezier(.2,1.6,.5,1) both;background:#fffd}
+.stamp.bad{color:#d3261c}.stamp.good{color:#1f8a52}
+.stamp.end{font-size:40px;top:30%}
+.stage.dead{background:linear-gradient(#2a1a1e,#140a0e)}
+.stage.dead .board{filter:grayscale(1) brightness(.6)}
+.p.leave{animation:leave .9s forwards}
+@keyframes leave{to{transform:translateY(-40%) scale(.8);opacity:0}}
+.stage.dead .row.w .p{filter:grayscale(.6) brightness(.6)}
+.stamp b{display:block;font-size:16px;text-align:center}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-10deg) scale(2.4);opacity:0}}
+.nxt{flex:none;margin:8px 14px 14px;background:var(--paper);color:var(--ink);font-family:"Dela Gothic One";font-size:18px;box-shadow:0 4px 0 #b89a92}
+.nxt:active{transform:translateY(3px);box-shadow:none}
+.turn{font-size:13px;color:var(--mut);text-align:center;padding:6px 0 0;flex:none}
+</style>
+<section class="scr hide" id="party">
+  <div class="ph2"><h2>合コン本番</h2><div class="meter"><div id="mt"></div></div><span class="heart" id="hv">♥4</span></div>
+  <div class="stage" id="stage">
+    <div class="lamp"></div>
+    <div class="row m" id="rowM"></div>
+    <div class="board" aria-hidden="true"><i></i><s></s><i></i><s></s><i></i><s></s><i></i></div>
+    <div class="row w" id="rowW"></div>
+  </div>
+  <div class="turn" id="turn"></div>
+  <button class="nxt" id="nxt">次へ ▶</button>
+</section>
+
+<style>
+.res{padding:18px 18px 24px;overflow-y:auto;gap:12px;background:var(--paper);color:var(--ink)}
+.res h2{font-size:30px}
+.res .who{height:140px;display:flex;justify-content:center;flex:none}
+.res .who svg{height:100%;margin:0 -12px}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ans div{background:#fff6f2;border-radius:12px;padding:8px 12px;font-size:14px;border-left:5px solid #2e8a5a}
+.ans div.fe{border-color:#c9332a}
+.ans small{display:block;color:#8a5a78}
+.ans em{float:right;font-style:normal;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.sum div{background:#fff6f2;border-radius:14px;padding:10px 4px}
+.sum b{display:block;font-family:"Dela Gothic One";font-size:26px;color:var(--acc);line-height:1.2}
+.sum small{font-size:12px;color:#8a5a78}
+.rank{font-family:"Dela Gothic One";font-size:20px;color:var(--ink)}
+</style>
+<section class="scr res hide" id="res">
+  <div class="who" id="who"></div>
+  <h2 id="rT"></h2>
+  <p id="rS" style="margin:0"></p>
+  <div class="sum" id="sum"></div>
+  <h3 style="font-size:18px;margin-top:6px">今夜会った子の答え合わせ</h3>
+  <div class="ans" id="ans"></div>
+  <button class="big" id="again">もう一晩やる</button>
+</section>
+
+</div>
+<script>
+{
+const A=['意気込みを聞く','最近の話を聞く','座りたい席を聞く','スマホをのぞく<small>2回分・バレることも</small>'];
+const PEEK_FAIL=.35;
+const ME={n:'わたし',h:'long',hc:'#5a3422',o:'#2f3f7a',ac:'ear'};
+const MEN={k:{n:'健太',m:1,hc:'#2a1a12',o:'#e9e4da'},s:{n:'翔',m:1,hc:'#8a5a2b',o:'#5aa0d8'},d:{n:'大輝',m:1,hc:'#1c1214',o:'#3d6a4d',ac:'glass'},r:{n:'蓮',m:1,hc:'#4a3a3a',o:'#2a2a30'}};
+const P=[
+// ── フレンド ──
+{n:'美咲',r:'大学の同期',fe:0,h:'bob',hc:'#3a2418',o:'#e9a23b',ac:'ear',hi:'やっほー！誘ってくれてありがと〜',
+ a:['私は盛り上げ役でいいよ。気になる人いたら目で合図して、話振るから','転職したばっかでバタバタ。でも今の仕事けっこう好き','端っこでいいよ、注文係やる！','お母さん「今日は遅くなる？ごはんいる？」'],d:2,
+ sc:[['sys','会話が途切れて、気まずい沈黙…'],['f','はい！山手線ゲームしよ！お題は「この子のいいところ」！'],['s','なにそれ笑 えーと…'],['f','はい「聞き上手」！次、健太さん！'],['k','え、えっと…笑顔がいい！'],['me','（健太さんに褒められた…！）']]},
+{n:'千夏',r:'地元の幼なじみ',fe:0,h:'pony',hc:'#6a3b1f',o:'#5aa0d8',ac:'none',hi:'やばい緊張してきた。合コンとか何年ぶり？',
+ a:['正直、彼氏ほしい！今日はがっつり行く！','犬飼い始めたの。ポチって名前にした','あんたの隣がいいな。緊張するし','ペットカメラ「ポチがおやつを探しています」'],d:2,
+ sc:[['f','この子ね、地元で一番相談される子なの。私もずっと聞いてもらってて'],['k','わかる、なんか話しやすいもん'],['f','でしょ？健太さんも相談してみたら？'],['k','じゃあ…今度ご飯行きながらでも？'],['me','（千夏、ありがとう…！）']]},
+{n:'葵',r:'職場の後輩',fe:0,h:'bob',hc:'#1c1214',o:'#f1f1ea',ac:'glass',hi:'先輩、誘っていただいてありがとうございます…！',
+ a:['合コン初めてで…先輩についていきます！','最近は資格の勉強ばっかりです','入口側で。取り分けとか注文やります','メモ「先輩の好きなお酒：ハイボール、レモンサワー」'],d:2,
+ sc:[['f','先輩ハイボールですよね。皆さんのも取り分けますね'],['k','気がきくね〜'],['f','うちの先輩、職場でほんとに頼られてるんです。後輩みんな憧れてて'],['k','へぇ、かっこいいね'],['me','（葵…いい子すぎる）']]},
+{n:'恵',r:'元バイト先の先輩',fe:0,h:'long',hc:'#4a2a1e',o:'#3f8f7a',ac:'ear',hi:'人数合わせでしょ？任せといて',
+ a:['あんたがメイン。私は付き添い','彼氏とは順調よ。今日のことも言ってある','一番奥でいいわ','彼氏「数合わせおつかれ、楽しんでおいで〜」'],d:2,
+ sc:[['f','私、彼氏いるから今日は数合わせ。だからこの子の話させて？'],['d','正直っすね笑'],['f','この子、後輩にめちゃくちゃ慕われてるの。あと料理うまい'],['k','え、料理するんだ'],['me','たまにだけど…！'],['k','今度食べてみたいな']]},
+{n:'春香',r:'バイト仲間',fe:0,h:'bun',hc:'#b0342f',o:'#222c3a',ac:'none',hi:'お酒〜！今日は飲むぞ〜！',
+ a:['私お酒強いから飲むよ！潰れないから安心して','推しのライブ当たったの！一緒に行こ','どこでも！','待ち受け：推しのアクスタ写真'],d:2,
+ sc:[['f','翔くん、その缶バッジ…まさか同担？'],['s','え、わかる！？'],['f','この子も詳しいよ！ライブ一緒に行ってるもん'],['me','うん、去年の武道館も行った！'],['k','盛り上がってんね〜、俺も混ぜて笑']]},
+{n:'七海',r:'料理教室',fe:0,h:'long',hc:'#2a1a12',o:'#e7c35a',ac:'none',hi:'お店、和食なんでしょ？楽しみ〜',
+ a:['美味しいお店って聞いて楽しみ！もちろん応援もする','最近パン焼いてる。今度持ってくね','あんたの斜め前。フォローしやすいから','レシピアプリ「今日のおすすめ：だし巻き卵」'],d:2,
+ sc:[['f','健太さん、苦手な食べ物あります？'],['k','実はしいたけがダメで…'],['sys','七海からこっそりLINE「健太さん、だし巻き好きだって。チャンス」'],['k','このだし巻きうまっ'],['me','私、だし巻き得意なんです'],['k','まじ？食べたい！']]},
+{n:'桃子',r:'看護師の友達',fe:0,h:'bob',hc:'#6a3b1f',o:'#f2a7b8',ac:'none',hi:'夜勤明けだけど来ちゃった〜',
+ a:['眠いけど楽しむ！寝てたら起こして笑','最近ずっと夜勤。でも患者さんにみかんもらった','トイレ近い端っこで笑','シフト表「明日：休み」'],d:2,
+ sc:[['f','大輝くん、顔色わるいよ？ちゃんと寝てる？'],['d','え、わかります？最近残業で…'],['f','この子ね、私が夜勤続きのとき、ずっと差し入れくれたの'],['d','へぇ、優しいんだ'],['me','（桃子…！）']]},
+{n:'朋美',r:'地元のギャル友',fe:0,h:'long',hc:'#d9a24a',o:'#ff7aa8',ac:'ear',hi:'おつ〜！今日まじ気合い入れてきた！',
+ a:['年収？聞かない聞かない、顔とノリっしょ笑','ネイル変えた！見て見て','あんたの好きなとこ座りな〜','下書き（あんた宛）「今日の服まじかわいい、自信もってけ」'],d:2,
+ sc:[['f','翔くん、イッキはなし！のんびり飲も〜'],['s','助かる〜笑'],['f','この子さ、見た目おとなしいけど話すとめっちゃおもろいから'],['f','ほら、あの話してあげなよ！'],['me','えっと、こないだ会社でね…'],['k','あはは！それやばいって笑']]},
+{n:'里奈',r:'中学の友達',fe:0,h:'pony',hc:'#2a1a12',o:'#9ec8a0',ac:'glass',hi:'あ…久しぶり。誘ってくれて嬉しい',
+ a:['人見知りだけど…あんたの役に立てるよう頑張る','最近？ずっと映画観てる','あんたの隣…じゃだめかな','メモ「話題リスト：映画、旅行、あの子のいいところ3つ」'],d:2,
+ sc:[['r','…映画とか観ます？'],['f','あ、観ます…！蓮さんも？'],['r','けっこう。最近だと…'],['f','この子、映画の感想言うのすごく上手なんですよ'],['me','え、そんなことないよ〜'],['k','じゃあ今度みんなで映画行こうよ']]},
+{n:'由香',r:'大学のサークル',fe:0,h:'bun',hc:'#7a4a2a',o:'#7aa6e8',ac:'ribbon',hi:'今日はよろしくね！',
+ a:['盛り上げるの苦手だけど、ちゃんと楽しむね','ちょっと嫌なこと言われたけど、気にしないことにした','どこでもいいよ。あんたは健太さんの近くにしなよ','母「楽しんでおいで」'],d:2,
+ sc:[['f','健太さん、この子の隣どうぞ！私ちょっと詰めますね'],['k','あ、ありがと'],['f','（小声）がんばれ'],['me','（由香…！）'],['k','改めて、乾杯しよっか']]},
+// ── フレネミーっぽいけど良い子 ──
+{n:'冴子',r:'元上司の娘',fe:0,h:'bob',hc:'#1c1214',o:'#5a2a3a',ac:'ear',hi:'その髪、伸びすぎ。…まあ似合ってるけど',
+ a:['相手の年収？もちろん聞くわよ。あんたに変な男つかませたくないし','最近？人の悪口言ってた子に「本人の前で言えば？」って言ってやった','あんたが一番見える席。変な男いたら止めるから','下書き（あんた宛）「今日の服、正直めちゃくちゃいい」'],d:2,
+ sc:[['f','健太さん、この子泣かせたら許さないから'],['k','は、はい！？'],['f','冗談よ。でもこの子、本当にいい子だから'],['k','…なんか、ちゃんと伝わりました'],['me','（冴子…）']]},
+{n:'凛',r:'健太の大学の同期',fe:0,h:'pony',hc:'#2a1a12',o:'#4a4a6a',ac:'none',hi:'幹事って健太？…知ってる。あいつ大学の同期',
+ a:['健太のことは任せて。昔からよく知ってるから','最近健太と飲んだよ。ちょっとあんたの話した','健太の隣','LINE（健太）「来週の合コン、あの子来る？」'],d:2,
+ sc:[['f','健太、前に「話しやすい子がタイプ」って言ってたよね'],['k','おい、言うなよ笑'],['f','この子、まさにそれだから'],['k','…うん、知ってる'],['me','（え…！）']]},
+{n:'杏',r:'大学の友達',fe:0,h:'bun',hc:'#4a2a1e',o:'#7a8a9a',ac:'glass',hi:'今日の会計どうなってる？先に確認させて',
+ a:['お金のことはハッキリさせたい派。あんたに変に払わせたくないし','最近は家計簿アプリにハマってる','会計係やるから端で','メモ「予算1人5000円まで。あの子の分は私がフォロー」'],d:2,
+ sc:[['sys','お会計の時間──'],['k','えっと、合計が…'],['f','はい、計算しといた。男女でこれで。端数は私が出す'],['s','しっかりしてる〜'],['f','この子こういうの言い出せないタイプだから、私がやってるの'],['me','（杏、かっこいい…）']]},
+{n:'未来',r:'写真サークル',fe:0,h:'long',hc:'#8a5a2b',o:'#e88a6a',ac:'none',hi:'今日、写真いっぱい撮っていい？',
+ a:['いい写真いっぱい撮るね！','カメラ買ったの。人撮るのが楽しくて','写真撮りやすい端っこ','カメラロール：アルバム「親友の盛れてる写真集」'],d:2,
+ sc:[['f','はい、みんなこっち向いて〜！'],['sys','パシャッ'],['f','この子の笑顔、めっちゃいいの撮れた。健太さん見て'],['k','うわ、いい写真'],['f','あとで送るね。もちろん盛れたやつだけ'],['me','（未来、ありがとう！）']]},
+{n:'鈴',r:'高校の親友',fe:0,h:'bob',hc:'#6a3b1f',o:'#c25a7a',ac:'ribbon',hi:'ねえ、あんたの元彼の話していい？',
+ a:['あんな元彼と別れて正解だったって話、言わせてほしいの','元彼から連絡きた？…もう大丈夫だよね？','あんたの向かい','メモ「あの子の元彼：ろくでもない → 今日は絶対いい人と」'],d:2,
+ sc:[['d','元彼とかって、いたんですか？'],['me','えっと…'],['f','いたけど、この子が尽くしすぎて損してたの。もったいないくらい'],['d','尽くすタイプなんだ、いいね'],['f','だから今度は大事にしてくれる人がいいの。ね？'],['k','（真剣にうなずいている）']]},
+{n:'麻衣',r:'職場の同期',fe:0,h:'long',hc:'#c98a4a',o:'#d9c2a0',ac:'ear',hi:'服かぶっちゃうかも！何色着るか聞いていい？',
+ a:['あんた何色？かぶったら私が着替えるから','ワンピース買いすぎて、選べないの','どこでも〜','ショップ「ベージュのワンピース ご注文ありがとうございます」'],d:2,
+ sc:[['s','2人とも服かわいいね'],['f','でしょ？この子のネイビーに合わせてベージュにしたの'],['f','並ぶと映えるでしょ？はい、写真〜'],['k','仲いいなぁ'],['me','（気を使ってくれてたんだ…）']]},
+{n:'奈央',r:'ヨガ仲間',fe:0,h:'pony',hc:'#d9a24a',o:'#ffb0c8',ac:'ribbon',hi:'えへへ〜今日はかわいいって言われたいな〜♡',
+ a:['正直モテたい〜♡ でもあんたの邪魔はしないよ','最近ぶりっ子キャラ極めてる笑','翔くんの隣！写真見てタイプだったの','LINE（あんた宛）「健太さんには手出さないから安心して笑」'],d:2,
+ sc:[['f','翔くん、それ何飲んでるの〜？'],['s','ハイボール。飲む？'],['f','えへへ、じゃあ一口〜♡'],['sys','奈央と翔が意気投合。自然と健太さんとあなたが2人で話す流れに'],['k','あの2人、盛り上がってるね笑'],['me','ね笑 …健太さん、次なに飲みます？']]},
+{n:'夏美',r:'ジムの友達',fe:0,h:'bun',hc:'#3a2418',o:'#3aa0a0',ac:'none',hi:'ごめん、今日は一次会で帰るかも',
+ a:['一次会だけだけど、全力で盛り上げる！','朝ヨガ始めたから、明日早いの','出口側。途中で抜けても迷惑かけないように','アラーム「明日 5:30 ヨガ」'],d:2,
+ sc:[['f','私そろそろ帰るね！'],['f','健太さん、この子終電まだだから、二次会よろしくです'],['k','え、あ、任せて！'],['me','（夏美、パス上手すぎ…）']]},
+{n:'若菜',r:'地元の友達',fe:0,h:'long',hc:'#4a2a1e',o:'#8ab0e0',ac:'glass',hi:'ちょっと待って、LINE返してから…',
+ a:['今日ちゃんと楽しむ！…あ、ちょっとLINE','最近グループLINEばっかり見てる','どこでも','グループ「あの子応援隊」『今日うまくいきますように！』'],d:2,
+ sc:[['sys','若菜がずっとスマホを打っている…'],['d','なにしてるの？'],['f','この子の応援隊に実況してる笑'],['f','みんなこの子のこと大好きなんだよね。人望すごいの'],['d','へぇ、愛されてるんだ'],['me','（恥ずかしいけど嬉しい…）']]},
+{n:'エリカ',r:'前の会社の先輩',fe:0,h:'long',hc:'#2a1a12',o:'#b02a4a',ac:'ear',hi:'私、今年また年収上がってさ〜',
+ a:['今日は私が男性陣の品定めしてあげる。あんたのためにね','昇進した。あんたも去年したよね、さすが','真ん中。全体見渡せるし','メモ「健太○ 翔△ 大輝○ 蓮◎ → あの子に報告」'],d:2,
+ sc:[['f','蓮さんって、普段どんなお仕事？'],['r','区役所で、子育て支援の担当です'],['f','いい仕事。…この子、ボランティアで子ども食堂やってるの'],['r','え、本当ですか'],['me','月1だけど…'],['r','…今度、話聞かせてください'],['sys','健太さんじゃないけど、蓮さんとの空気がすごくいい']]},
+// ── フレネミー ──
+{n:'玲奈',r:'前の職場',fe:1,h:'long',hc:'#1c1214',o:'#d94f7a',ac:'none',hi:'久しぶり〜！今日の人たち、楽しみにしてたの',
+ a:['相手の会社ってどこ？年収どれくらいかな〜。あ、あんたのために聞いてるんだよ？','この前由香と遊んだけど、あの子ほんと空気読めないよね〜','真ん中！全員と話せるし','LINE（さき）「明日の合コン、正直わたし一人で良くない？笑」'],d:-3,
+ sc:[['f','健太さんたちって、どちらの会社なんですか〜？'],['k','一応、商社っす'],['f','え〜すご〜い♡ 私、真ん中座っていい？全員とお話ししたいし'],['me','（そこ、私が座る予定だった席…）'],['f','LINEグループ作っとくね！…あ、あんたのQR読めなかったかも〜ごめ〜ん'],['d','あれ、グループに1人足りなくない？'],['f','え〜？あとで入れとく〜']]},
+{n:'沙耶',r:'サークルの同期',fe:1,h:'long',hc:'#8a5a2b',o:'#2f3f7a',ac:'ribbon',hi:'わ〜今日かわいくしてきた？楽しみだね',
+ a:['ねえ今日何着てくの？…へぇ、ネイビーのワンピか。いいじゃん','元彼から連絡きてさ〜。あ、あんたの元彼の話もしていい？ネタになるし笑','あんたの向かいかな','ショップ「ネイビーワンピース ご注文ありがとうございます（本日お届け）」'],d:-3,
+ sc:[['s','…あれ？2人、同じ服じゃない？'],['f','え〜うそ〜偶然！でも私の方がサイズ合ってるかも笑'],['me','（今日のために買ったのに…）'],['f','てかさ、この子の元彼の話聞く？めっちゃウケるの'],['me','ちょ、沙耶…！'],['d','え、聞きたいかも笑']]},
+{n:'理沙',r:'高校の友達',fe:1,h:'bun',hc:'#c98a4a',o:'#9b6ad1',ac:'ear',hi:'え〜あんたから誘ってくるとか珍しい！',
+ a:['合コンとかもう行かないと思ってた〜。焦ってる？笑','私？アプリで毎週デート。モテ期かも〜','どこでもいいよ〜','インスタ下書き「#合コン #引き立て役ありがと」'],d:-3,
+ sc:[['f','この子が合コン誘ってくるとか、焦ってんのかなって笑'],['s','あはは…'],['f','私はアプリで毎週デートしてるから余裕あるけど〜'],['f','この子必死だから、優しくしてあげてね♡'],['me','……'],['sys','理沙のストーリーが更新された「#引き立て役ありがと」']]},
+{n:'結衣',r:'ゼミ仲間',fe:1,h:'pony',hc:'#2a1a12',o:'#f08a5d',ac:'ribbon',hi:'幹事の人の写真見せて！ねえ見せて！',
+ a:['…え、この健太さんって人かっこいい。あんた狙ってる？…ふーん','最近ね、香織の彼氏ちょっとイイなって思ってる笑','幹事さんの隣かな','DM（健太）「当日よろしくね♡ 2人で抜けちゃう？」'],d:-4,
+ sc:[['f','健太さん、隣いいですか〜？'],['k','あ、どうぞどうぞ'],['f','休みの日なにしてるんですか？え、サウナ？私もめっちゃ好き！'],['me','（それ私が話そうとしてたやつ…てか結衣、サウナ行かないじゃん）'],['sys','一次会のあと、店の前で──'],['f','健太さん、2人で2軒目行きません？'],['k','え、あ…じゃあちょっとだけ']]},
+{n:'真由',r:'友達の友達',fe:1,h:'bob',hc:'#5a3a2a',o:'#cfd96a',ac:'glass',hi:'はじめまして…じゃないか。前に一回会ったよね',
+ a:['今日あんま喋らないかも〜、聞き役で','この前の飲み会でさ、〇〇ちゃんが酔って大変で。写真あるよ、見る？','写真撮りやすい端の席','カメラロール：他人の酔った写真が大量'],d:-3,
+ sc:[['f','ねえ見て〜、この前の飲み会の写真'],['d','うわ、誰これ笑'],['f','この子〜。めっちゃ酔ってたよね笑'],['me','え、ちょっと消して！'],['f','もうストーリー上げちゃった♡ 無加工だけど大丈夫だよね？'],['sys','男性陣のスマホに、あなたの酔った写真が流れてくる…']]},
+{n:'杏奈',r:'前の会社の同期',fe:1,h:'bun',hc:'#1c1214',o:'#c23b3b',ac:'glass',hi:'昇進したんだって？すご〜い（棒）',
+ a:['会計どうする？女子は払わなくていいよね？いいワイン頼も','あんたの昇進の話聞いたよ〜。私の方が先に入ったのにね〜','あんたの隣','メモ「あの子の黒歴史リスト：噴水、カラオケ号泣…」'],d:-4,
+ sc:[['f','すいませーん、このワイン1本ください！'],['s','え、それ2万…'],['f','大丈夫大丈夫〜。あ、この子大学のとき酔って噴水に入ったんだよ！'],['d','マジで！？'],['me','杏奈…なんでそれ…'],['f','え〜面白いじゃん。昇進したんだし、ここは払ってくれるよね？']]},
+{n:'麗華',r:'前の職場の先輩',fe:1,h:'long',hc:'#3a1a12',o:'#24242c',ac:'ear',hi:'合コンなんて久しぶり。前は医者とばっかりだったから',
+ a:['今日の人たちって商社だっけ？…まあ、悪くないんじゃない？','元彼？外科医。どうしても比べちゃうのよね〜','上座かな。一番いい席','メモ「今日の男：商社×2、IT×1、公務員×1 → ランク表」'],d:-3,
+ sc:[['f','皆さんお仕事なにされてるの？'],['r','公務員です'],['f','あ〜…安定ってやつね。うん、いいと思う〜'],['r','……'],['f','この子にはちょうどいいかもね？ハードル低いし'],['me','麗華さん、ちょっと…'],['sys','テーブルの空気が凍った']]},
+{n:'優奈',r:'同期の友達',fe:1,h:'bob',hc:'#a86a4a',o:'#ffc6d9',ac:'ribbon',hi:'えへへ、こういう場所ちょっと緊張しちゃう〜',
+ a:['私なんて全然…みんなの引き立て役だよ〜','最近？お酒全然飲めなくて困ってる〜','健太さんの隣？…あ、冗談冗談〜','LINE（同期）「今日も酔ったフリ作戦でいく笑」'],d:-3,
+ sc:[['f','優奈、お酒弱くて〜。一口で顔赤くなっちゃうの'],['s','かわいいね笑'],['sys','30分後──'],['f','健太さぁん、なんか酔っちゃったかも〜'],['k','え、大丈夫？'],['f','肩かして〜？'],['me','（それ、レモンサワー4杯目だよね…？）']]},
+{n:'舞',r:'女子会仲間',fe:1,h:'pony',hc:'#5a3422',o:'#6ad1c4',ac:'none',hi:'今日のこと、みんなに報告するって約束しちゃった笑',
+ a:['面白いことあったら教えてね！','最近グループLINEがめっちゃ盛り上がってて〜','スマホいじりやすい端っこ','グループ「女子会」『今日の合コン実況します！』'],d:-4,
+ sc:[['sys','舞がずっとスマホを打っている…'],['d','何してるの？'],['f','え？なんでもない〜'],['sys','大輝のスマホに、共通の知り合いからスクショが届いた'],['d','…これ、俺らのこと「ハズレ」って書いてある？'],['f','あ、それ私じゃなくてこの子が言ってたやつ〜'],['me','言ってないよ！？']]},
+{n:'莉子',r:'飲み友達',fe:1,h:'long',hc:'#c98a4a',o:'#e0623a',ac:'ear',hi:'このあと別の飲み会もあるから、途中で抜けるかも〜',
+ a:['とりあえず顔出す感じ！いい人いたら教えて','最近は週5で飲み会。人脈大事だから','出口に近いとこ','LINE（別の幹事）「2次会、男1人連れてきて〜」'],d:-4,
+ sc:[['f','私このあと別の飲み会なんだよね〜'],['k','そうなんだ、忙しいね'],['f','健太さんも来ません？モデルの子とかいるよ〜'],['k','え、まじで'],['me','え、ちょっと待って…'],['sys','健太さんは莉子と一緒に、別の飲み会へ消えていった']]},
+{n:'彩',r:'恋バナ仲間',fe:1,h:'bob',hc:'#1c1214',o:'#b68ad9',ac:'none',hi:'この前の恋バナ、ほんと面白かったね〜',
+ a:['あんたの好きなタイプ、ちゃんと覚えてるからね♡','最近？あんたの恋愛相談のことばっか考えてた笑','あんたと健太さんの間かな','メモ「あの子の好きなタイプ：背が高い・商社・犬派」'],d:-3,
+ sc:[['f','健太さんって背高いですよね？犬派？'],['k','え、うん。犬派'],['f','やっぱり〜！この子の理想のタイプ、健太さんそのままなんですよ〜'],['me','ちょ、ちょっと彩！'],['k','え、あ…そうなんだ（ちょっと引いてる）'],['f','え〜言っちゃダメだった？ごめ〜ん']]},
+{n:'楓',r:'会社の同期',fe:1,h:'bun',hc:'#3a2418',o:'#4a6ad9',ac:'glass',hi:'聞いてよ、今日も会社でさ〜',
+ a:['私、聞き役ってほんと苦手なんだよね笑','最近プロジェクトリーダーになってさ、話すと長いんだけど…','真ん中。話題振りやすいし','メモ「今日話すこと：昇進、海外出張、表彰」'],d:-3,
+ sc:[['me','健太さんって休みの日なにしてるんですか？'],['k','えっと、最近はキャンプかな'],['f','キャンプといえばさ、私この前の海外出張で〜'],['sys','楓の出張話が30分続いた'],['s','…へぇ（スマホを見始める）'],['me','（話、戻せない…）']]},
+{n:'瑠美',r:'専門学校の友達',fe:1,h:'long',hc:'#6a3b1f',o:'#f1f1ea',ac:'ear',hi:'久しぶり！最近ね、人生変わる出会いがあったの',
+ a:['新しい出会いって大事だよね。いろんな人とつながりたい','すごい人たちと出会って、毎日充実してるの！','全員と名刺交換しやすい席','LINE「本日の紹介目標：3名 ボーナス対象」'],d:-4,
+ sc:[['f','皆さん、将来の不安とかってあります？'],['s','え、急に？'],['f','私ね、このサプリと出会って人生変わったの。この子も興味あるって'],['me','言ってない！'],['d','…（そっと距離を取る）'],['sys','男性陣に「この子たちの集まり、ちょっと…」という空気が流れた']]},
+{n:'綾香',r:'大学の友達',fe:1,h:'pony',hc:'#e0b070',o:'#ffffff',ac:'ribbon',hi:'今日の服、どっちがかわいいと思う？私と、あんた',
+ a:['せっかくだし勝負だね♡','最近？かわいいって言われること増えたかな〜','あんたの隣！並んだ方が比べやすいでしょ？','インスタ下書き「友達と並ぶと顔ちっちゃく見える説」'],d:-3,
+ sc:[['f','ねえ翔くん、私とこの子、どっちがタイプ？'],['s','え、えぇ…選べないよ'],['f','え〜選んでよ〜。じゃあ健太さんは？'],['k','いや、それはちょっと…'],['me','（気まずすぎる…）'],['f','ほら〜やっぱ私か〜笑']]},
+{n:'詩織',r:'高校の同級生',fe:1,h:'bob',hc:'#4a2a1e',o:'#8a8a4a',ac:'none',hi:'あ、髪切った？…前の方が似合ってたけどね',
+ a:['あんたが楽しめればいいよ。…まあ、頑張って','最近ダイエット成功したの。あんたも一緒にやる？','どこでもいいよ','メモ「今日言うこと：すっぴん、昔の写真」'],d:-3,
+ sc:[['d','2人、仲いいんですね'],['f','付き合い長いから。この子すっぴんだと別人なんだよ〜笑'],['me','ちょっと…！'],['f','高校の時の写真見る？今と全然違うの'],['r','いや、大丈夫です'],['f','え〜面白いのに〜']]},
+{n:'菜々',r:'元同僚',fe:1,h:'long',hc:'#1c1214',o:'#3a5a8a',ac:'none',hi:'今日の幹事、健太って人だよね？…ふーん',
+ a:['健太ってさ…あ、なんでもない。楽しみ','最近ちょっと元彼のこと思い出してて','健太の正面','連絡先「健太（元カレ）」最後のやりとり：3年前'],d:-4,
+ sc:[['k','……え、菜々？'],['f','久しぶり、健太。相変わらずだね'],['s','え、知り合い！？'],['f','元カノでーす。ね？'],['k','あ、あぁ…'],['f','（小声で）この人やめといた方がいいよ。私がまた狙うから'],['sys','場が完全に凍った']]},
+{n:'萌',r:'バイトの後輩',fe:1,h:'bun',hc:'#c98a4a',o:'#f0c040',ac:'none',hi:'ごめん、今月ピンチでさ〜',
+ a:['美味しいもの食べられるなら行く行く〜','お金なくて〜。あ、この前の1000円まだだっけ？','どこでも〜','銀行アプリ「残高：382円」'],d:-2,
+ sc:[['f','すみませーん、特上お刺身盛り追加で！'],['d','い、いいね…'],['sys','お会計の時間──'],['f','あ、ちょっとトイレ〜'],['sys','萌は戻ってこなかった'],['k','…あの子の分、どうする？'],['me','わ、私が払います…（男性陣の視線がつらい）']]},
+];
+const BYE={
+'美咲':['え、そっか…！全然いいよ、楽しんできてね！','美咲の鞄には、盛り上げ用の手作りクイズカードが入っていた'],
+'千夏':['そっか…わかった！あんたが幸せならそれでいい','帰りの電車から、千夏は「がんばれ」とだけLINEをくれた'],
+'葵':['あ…はい！先輩、頑張ってください！','葵のメモには「先輩を立てる話題リスト」がびっしり書かれていた'],
+'恵':['了解。何かあったらすぐ電話しな','恵は彼氏に「数合わせ、いらなかったみたい」と少し寂しそうに送った'],
+'春香':['えー残念！じゃあ今度サシ飲みね！','春香は、あなたの分のライブチケットも取ってくれていた'],
+'七海':['そっか、じゃあ今度だし巻き教えるね','七海の手には、あなたに渡すはずだった手作りのお守りクッキー'],
+'桃子':['ふぁ…じゃあ帰って寝るね。うまくいくといいね','夜勤明けで眠いのに、桃子はあなたのために来てくれていた'],
+'朋美':['まじか〜！ま、いいよ。あんたなら大丈夫っしょ','朋美の下書き「今日の服まじかわいい、自信もってけ」は送られないまま'],
+'里奈':['…うん。誘ってくれただけで嬉しかった','里奈のメモには「あの子のいいところ3つ」がていねいに書いてあった'],
+'由香':['そっか。楽しんでね','由香は、玲奈に悪口を言われていたことを最後まで言わなかった'],
+'冴子':['…そう。まあ、あんたが決めたならいいけど','冴子の下書き「今日の服、正直めちゃくちゃいい」。素直に言えない性格なだけだった'],
+'凛':['え、まじ？健太、あんたのこと気になってたのに','凛は健太の同期。あなたを紹介するために、幹事に頼み込んでいたのだった'],
+'杏':['わかった。会計で変な男いたらすぐ連絡して','杏の予算メモには「あの子の分は私がフォロー」と書かれていた'],
+'未来':['そっか。じゃあこれ、あげる','渡されたのは、あなたの笑顔だけを集めたアルバムだった'],
+'鈴':['…元彼の話、嫌だった？ほんとはね、あんたに報われてほしかったの','鈴は、あの別れの夜に一晩中電話に付き合ってくれた親友だった'],
+'麻衣':['あ、そっか！ベージュ買ったの無駄になっちゃった笑','麻衣は、あなたとかぶらない色をわざわざ買い直していた'],
+'奈央':['え〜残念！翔くん狙ってたのに〜。健太さんとうまくいってね♡','奈央は最初から、健太さんには手を出さないつもりだった'],
+'夏美':['了解！明日早いしちょうどいいや。がんばれ！','夏美は一次会で抜けて、あなたと健太さんを2人にする作戦を立てていた'],
+'若菜':['そっか…応援隊のみんなに伝えとくね','グループ「あの子応援隊」は12人。みんながあなたを応援していた'],
+'エリカ':['あら残念。蓮さん、あんたにぴったりだと思ったのに','エリカのメモの「蓮◎」は、あなたのための品定めだった'],
+'玲奈':['あ、そう。…じゃあ一人で行こっかな〜笑','玲奈のスマホには「今日の合コン、私だけで十分じゃない？」と送信済み'],
+'沙耶':['え〜…せっかくワンピ買ったのに。チッ','沙耶の紙袋の中身は、あなたとまったく同じネイビーのワンピース'],
+'理沙':['ふーん。ま、引き立て役いないとつまんないし','理沙のインスタ下書き「#引き立て役ありがと」は削除された'],
+'結衣':['…あっそ。健太さんには私から連絡しとくね','結衣はすでに健太さんとDMでつながっていた'],
+'真由':['え〜残念。いい写真撮れると思ったのに','真由のカメラロールには、友達の酔った写真が数百枚'],
+'杏奈':['ふーん、昇進すると冷たくなるんだ〜','杏奈の「黒歴史リスト」には、あなたの秘密が10個並んでいた'],
+'麗華':['あら。どうせ大した男いないでしょ','麗華のランク表では、あなたも「C」だった'],
+'優奈':['え〜ん、ひどぉい…（チッ）','優奈は泣き真似をやめて、別の合コンのLINEを開いた'],
+'舞':['え〜、実況するって言っちゃったのに','女子会グループには「締め出された笑」と即送信された'],
+'莉子':['あ、全然いいよ。別の飲み会あるし','莉子は別の幹事に「男1人引き抜き失敗」と送っていた'],
+'彩':['えー、せっかくタイプ覚えてたのに〜','彩のメモ「あの子の好きなタイプ」は、本人の前で読み上げる予定だった'],
+'楓':['あ、そう。で、私の昇進の話なんだけど…','楓は見送られても、5分間自分の話をして帰っていった'],
+'瑠美':['そっか…でもこのサプリ、ほんとにいいから！','瑠美の紹介目標は「本日3名」。あなたもカウントされていた'],
+'綾香':['え〜勝負したかったのに〜','綾香は「引き立て役が来なかった」とインスタに書いた'],
+'詩織':['…ふーん。ま、行っても無駄だったと思うよ','詩織のメモには、あなたのすっぴん写真の保存場所まで書かれていた'],
+'菜々':['…そっか。健太によろしく。元カノからって','菜々は健太の元カノ。しかも、また狙っていた'],
+'萌':['え、まじ？今日おごってもらう予定だったのに','萌の銀行残高は382円。最初から払う気はなかった'],
+};
+const BOOM={
+'玲奈':[['sys','LINEグループから外されたまま、話にも入れない…'],['f','ねえ、この子抜きで2軒目行きません？'],['k','え、あ…'],['f','行こ行こ〜！'],['sys','男性陣は玲奈に連れられて、店を出ていった']],
+'沙耶':[['f','でね、この子その元彼に「重い」って言われたの〜'],['s','あ〜…'],['d','なんか、わかるかも笑'],['me','……'],['k','そろそろ…お開きにしよっか']],
+'理沙':[['f','この子の昔の写真見る？必死だった頃の'],['k','いや、大丈夫…'],['f','え〜ノリ悪〜い'],['sys','空気が最悪のまま、健太さんが時計を見た'],['k','明日早いんで、今日はこのへんで…']],
+'結衣':[['sys','健太さんと結衣は、そのまま戻ってこなかった'],['s','…あれ、幹事いなくなったけど'],['d','じゃあ、俺らも解散で…']],
+'真由':[['d','これ、めっちゃ拡散されてない？'],['f','え〜？もう1000回再生いってる笑'],['k','…ちょっと、今日はもう帰ろうか']],
+'杏奈':[['sys','お会計：62,000円'],['f','女子は払わなくていいよね？'],['s','いや、さすがにそれは…'],['f','え〜ケチ〜'],['k','…なんか、今日はもう帰ります']],
+'麗華':[['f','公務員とITは正直ナシかな〜。あ、聞こえちゃった？'],['r','（無言で立ち上がる）'],['d','俺も帰るわ'],['k','…ごめん、今日はお開きで']],
+'優奈':[['f','健太さぁん、送ってってくれる〜？'],['k','え、あ、じゃあ…'],['sys','優奈と健太さんはタクシーに消えた（優奈は全く酔っていない）'],['s','…解散しよっか']],
+'舞':[['d','俺ら「ハズレ」なんでしょ？帰るわ'],['me','ちがうの、あれは…'],['f','え〜言ってたじゃん〜'],['sys','男性陣は全員帰ってしまった']],
+'莉子':[['s','幹事いなくなったし、俺らも帰る？'],['d','だな'],['sys','合コンは30分で終わった']],
+'彩':[['f','あとこの子、健太さんの写真見て「運命」って言ってた〜'],['k','え、ちょっと怖…'],['me','言ってない！…言ったけど！'],['k','ご、ごめん今日は帰るね']],
+'楓':[['f','でね、その時の部長がさ〜'],['sys','1時間経過。楓の話はまだ終わらない'],['s','…すみません、終電なんで'],['d','俺も…'],['sys','楓の話が終わる前に、合コンが終わった']],
+'瑠美':[['f','今ならこのサプリ、初回無料だよ！ほら、みんな登録して'],['d','いや、いいっす'],['f','この子も会員なんだよ〜'],['k','…ごめん、今日は帰ります']],
+'綾香':[['f','じゃあ多数決！私の方がいい人〜？'],['sys','気まずすぎて、誰も手を挙げない'],['f','は？なんなのこの合コン'],['k','…お、お開きにしよっか']],
+'詩織':[['f','この子のすっぴん写真あるよ！ほら'],['me','やめて！'],['s','あ、うん…'],['sys','誰も目を合わせなくなった'],['k','今日はこのへんで…']],
+'菜々':[['f','健太、まだあの時のこと怒ってる？'],['k','…ごめん、今日は帰るわ'],['s','え、健太！？'],['sys','幹事が帰り、合コンは崩壊した']],
+'萌':[['k','すみません、こっちも割り勘で…'],['me','（結局、萌の分も払った…）'],['sys','男性陣は「お疲れ様でした」とだけ言って帰っていった']],
+};
+P.forEach(p=>{p.bye=BYE[p.n];p.boom=BOOM[p.n]||[]});
+P.find(p=>p.n=='沙耶').o0='#2f3f7a';P.find(p=>p.n=='麻衣').o0='#d9c2a0';
+P.find(p=>p.n=='凛').keepR=1;P.find(p=>p.n=='葵').keepR=1;
+P.find(p=>p.n=='凛').r='健太の知り合い';Object.assign(P.find(p=>p.n=='菜々'),{keepR:1,r:'健太の知り合い'});
+const NAMES=['美咲','千夏','葵','恵','春香','七海','桃子','朋美','里奈','由香','冴子','凛','杏','未来','鈴','麻衣','奈央','夏美','若菜','エリカ','玲奈','沙耶','理沙','結衣','真由','杏奈','麗華','優奈','舞','莉子','彩','楓','瑠美','綾香','詩織','菜々','萌','さくら','陽菜','結菜','美羽','芽依','心春','ひかり','あかり','茜','香織','加奈','智美','亜美','ゆり','真奈','早紀','奈々子','花音','美月','千尋','遥','莉央','愛梨','栞','みなみ','紗英','佳奈','明日香','瑞希','絵里','純子','まどか','ありさ'];
+const RELS=['大学の同期','高校の友達','地元の友達','前の職場','会社の同期','バイト仲間','サークル仲間','ジムの友達','料理教室','友達の友達','ヨガ仲間','専門学校の友達','女子会仲間','飲み友達','中学の友達','元同僚','習い事の友達','SNSで知り合った友達','職場の後輩','バイトの後輩','健太の知り合い'];
+const HS=['long','bob','pony','bun'],HC=['#1c1214','#2a1a12','#3a2418','#4a2a1e','#5a3422','#6a3b1f','#8a5a2b','#a86a4a','#c98a4a','#d9a24a','#e0b070','#b0342f','#3a1a12'];
+const OC=['#2f3f7a','#d9c2a0','#e9a23b','#5aa0d8','#f1f1ea','#3f8f7a','#222c3a','#e7c35a','#f2a7b8','#ff7aa8','#9ec8a0','#7aa6e8','#d94f7a','#9b6ad1','#f08a5d','#cfd96a','#c23b3b','#24242c','#ffc6d9','#6ad1c4','#e0623a','#b68ad9','#4a6ad9','#8a8a4a','#3a5a8a','#f0c040','#5a2a3a','#7a8a9a','#c25a7a','#3aa0a0','#b02a4a'];
+const ACS=['none','none','ear','glass','ribbon'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let C=[];
+function cast(){
+  const nm=shuffle(NAMES.slice()),map={};
+  P.forEach((p,i)=>map[p.n]=nm[i]);
+  const olds=Object.keys(map).filter(n=>n.length>1).sort((a,b)=>b.length-a.length);
+  return P.map(p=>{
+    const rp=t=>{let x=t.split(p.n).join('\u0001');olds.forEach((o,i)=>{if(o!==p.n)x=x.split(o).join('\u0002'+i+'\u0003')});return x.replace(/\u0002(\d+)\u0003/g,(_,i)=>map[olds[i]]).split('\u0001').join(map[p.n])};
+    return {...p,n:map[p.n],r:p.keepR?p.r:pick(RELS),h:pick(HS),hc:pick(HC),o:p.o0||pick(OC),ac:pick(ACS),
+      hi:rp(p.hi),a:p.a.map(rp),sc:p.sc.map(([w,t])=>[w,rp(t)]),bye:p.bye.map(rp),boom:p.boom.map(([w,t])=>[w,rp(t)])};
+  });
+}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function sh(hex,t){const n=parseInt(hex.slice(1),16),f=c=>Math.round(t>0?c+(255-c)*t:c*(1+t));return'#'+[n>>16,n>>8&255,n&255].map(c=>f(c).toString(16).padStart(2,'0')).join('')}
+let G=0;
+function av(p,o={}){
+  const k='g'+(G++),hc=p.hc,m=p.m;
+  const back=m?'M46 100 Q44 38 100 36 Q156 38 154 100 L152 116 Q100 100 48 116Z':{long:'M44 105 Q40 36 100 34 Q160 36 156 105 L162 215 Q100 232 38 215Z',bob:'M44 105 Q40 36 100 34 Q160 36 156 105 L160 162 Q100 176 40 162Z',pony:'M46 100 Q44 38 100 36 Q156 38 154 100Z',bun:'M46 100 Q44 38 100 36 Q156 38 154 100Z'}[p.h];
+  let x='';
+  if(p.h=='pony')x=`<path d="M146 60 Q196 84 172 176 Q156 122 136 92Z" fill="url(#${k}h)"/>`;
+  if(p.h=='bun')x=`<circle cx="100" cy="34" r="24" fill="url(#${k}h)"/>`;
+  const bang=m?'M46 104 Q46 40 100 40 Q154 40 154 104 Q142 70 124 78 Q112 62 96 76 Q78 64 66 82 Q54 88 46 104Z':'M44 110 Q44 44 100 42 Q156 44 156 110 Q146 78 120 72 Q112 90 90 84 Q66 80 44 110Z';
+  const mouth=o.mood=='sad'?'<path d="M92 144 Q100 137 108 144" fill="none" stroke="#9a3a44" stroke-width="3.5" stroke-linecap="round"/><path d="M74 128 q-5 10 0 15 q5 -5 0 -15z" fill="#8ac8ff"/>':o.mood=='smirk'?'<path d="M90 142 Q104 146 112 134" fill="none" stroke="#9a3a44" stroke-width="3.5" stroke-linecap="round"/>':o.mood=='open'?'<path d="M92 136 Q100 150 108 136Z" fill="#a3424a"/>':'<path d="M92 138 Q100 146 108 138" fill="none" stroke="#9a3a44" stroke-width="3.5" stroke-linecap="round"/>';
+  let ac='';
+  if(p.ac=='ear')ac='<circle cx="44" cy="128" r="5" fill="#f6d778" stroke="#c9a03a"/><circle cx="156" cy="128" r="5" fill="#f6d778" stroke="#c9a03a"/>';
+  if(p.ac=='glass')ac='<g fill="#ffffff22" stroke="#2a0f26" stroke-width="3"><circle cx="78" cy="116" r="15"/><circle cx="122" cy="116" r="15"/><path d="M93 116h14" fill="none"/></g>';
+  if(p.ac=='ribbon')ac='<g fill="#ff5a4e" stroke="#c9332a" stroke-width="1.5"><path d="M124 52 l22 -14 v28z"/><path d="M124 52 l-18 -16 v30z"/><circle cx="124" cy="52" r="5"/></g>';
+  const crop=o.crop?'38 40 124 124':'0 0 200 240';
+  return `<svg viewBox="${crop}" aria-hidden="true"><defs>
+<radialGradient id="${k}s" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffe9d9"/><stop offset=".65" stop-color="#f6c6a8"/><stop offset="1" stop-color="#df9c80"/></radialGradient>
+<linearGradient id="${k}h" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${sh(hc,.3)}"/><stop offset=".45" stop-color="${hc}"/><stop offset="1" stop-color="${sh(hc,-.45)}"/></linearGradient>
+<radialGradient id="${k}o" cx=".35" cy=".15" r=".95"><stop offset="0" stop-color="${sh(p.o,.35)}"/><stop offset=".6" stop-color="${p.o}"/><stop offset="1" stop-color="${sh(p.o,-.35)}"/></radialGradient>
+<radialGradient id="${k}e" cx=".5" cy=".35" r=".65"><stop offset="0" stop-color="#7a4433"/><stop offset="1" stop-color="#1c0d10"/></radialGradient></defs>
+<ellipse cx="100" cy="236" rx="62" ry="6" fill="#0004"/>${x}<path d="${back}" fill="url(#${k}h)"/>
+<path d="M90 148 h20 v32 h-20z" fill="#e3a585"/>
+<path d="M44 240 Q44 180 100 172 Q156 180 156 240Z" fill="url(#${k}o)"/>
+${m?'<path d="M84 174 L100 194 L116 174" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>':'<path d="M82 176 Q100 194 118 176" fill="none" stroke="#0003" stroke-width="4"/>'}
+<circle cx="45" cy="114" r="10" fill="#f0b898"/><circle cx="155" cy="114" r="10" fill="#f0b898"/>
+<ellipse cx="100" cy="106" rx="56" ry="54" fill="url(#${k}s)"/>
+<path d="${bang}" fill="url(#${k}h)"/>
+<path d="M66 60 Q100 42 134 60" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".28"/>
+<path d="M68 98 Q78 93 88 97 M112 97 Q122 93 132 98" fill="none" stroke="${sh(hc,-.3)}" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="78" cy="117" rx="8" ry="10.5" fill="url(#${k}e)"/><ellipse cx="122" cy="117" rx="8" ry="10.5" fill="url(#${k}e)"/>
+<circle cx="81" cy="112" r="3.2" fill="#fff"/><circle cx="125" cy="112" r="3.2" fill="#fff"/><circle cx="75" cy="121" r="1.5" fill="#fff"/><circle cx="119" cy="121" r="1.5" fill="#fff"/>
+<ellipse cx="100" cy="128" rx="2.5" ry="1.8" fill="#d98c70"/>
+<ellipse cx="64" cy="132" rx="10" ry="5.5" fill="#ff7f86" opacity=".42"/><ellipse cx="136" cy="132" rx="10" ry="5.5" fill="#ff7f86" opacity=".42"/>
+${mouth}${ac}</svg>`;
+}
+let crash=null,seenN=0,deck=[],met=[],logs=[],cur=null,used=[],talk=0,team=[],steps=[],si=0,score=4,curW=null;
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function go(id){for(const s of['intro','game','party','res'])$(s).classList.toggle('hide',s!=id)}
+$('lineup').innerHTML=[P[1],P[10],ME,P[2],P[13]].map(p=>av(p)).join('');
+const FE_RATE=.7;
+function draw(){
+  const fe=Math.random()<FE_RATE?1:0;
+  if(!deck[fe]||!deck[fe].length)deck[fe]=shuffle(C.filter(p=>p.fe==fe&&!team.includes(p)&&p!==cur));
+  return deck[fe].pop();
+}
+function start(){C=cast();seenN=0;deck=[];met=[];logs=[];team=[];cur=null;go('game');nextGuest()}
+function nextGuest(){cur=draw();seenN++;if(!met.includes(cur))met.push(cur);show()}
+function seats(){
+  $('seats').innerHTML=[0,1,2].map(k=>team[k]?`<div class="seat on">${av(team[k],{crop:1})}</div>`:'<div class="seat">空</div>').join('');
+  $('cnt').innerHTML=`<span>${seenN}人目のお客さん</span><span>空き <b>${3-team.length}</b> 席</span>`;
+}
+function show(){
+  const p=cur;used=[];talk=0;seats();
+  $('door').innerHTML=`<div class="floor"></div><div class="tag">${esc(p.n)}<small>${esc(p.r)}</small></div>${av(p)}`;
+  $('log').innerHTML=`<div class="b">${esc(p.hi)}</div>`;
+  acts();
+}
+function acts(){
+  $('acts').innerHTML=A.map((t,k)=>`<button class="act" data-k="${k}" ${used.includes(k)||talk+(k==3?2:1)>3?'disabled':''}>${t}</button>`).join('');
+  $('left').textContent=`会話 あと${3-talk}回`;
+  $('yes').innerHTML=`連れて行く<small>フレンドなら +${3-talk}</small>`;
+  $('no').innerHTML=`見送る<small>フレネミーなら +${4-talk}</small>`;
+}
+$('acts').addEventListener('click',e=>{
+  const b=e.target.closest('.act');if(!b||b.disabled)return;
+  const k=+b.dataset.k,p=cur;used.push(k);talk+=k==3?2:1;
+  const fail=k==3&&Math.random()<PEEK_FAIL;
+  const lg=$('log'),q=['今日はどんな感じで行く？','最近どう？','席、どこ座りたい？'][k];
+  lg.insertAdjacentHTML('beforeend',k==3?(fail?`<div class="me b">（ちらっ…）</div><div class="b">${esc(pick(['ちょ、なに見てんの？','え、今スマホ見た？','…（さっと画面を伏せる）','やだ〜、のぞき見禁止〜']))}</div><div class="ph"><i>失敗</i>画面を伏せられた。何も見えなかった…</div>`:`<div class="me b">（ちらっ…）</div><div class="ph"><i>ロック画面の通知</i>${esc(p.a[3])}</div>`):`<div class="me b">${q}</div><div class="b">${esc(p.a[k])}</div>`);
+  lg.scrollTop=lg.scrollHeight;acts();
+});
+function decide(y){
+  const pts=cur.fe?(y?0:4-talk):(y?3-talk:-3);
+  logs.push({p:cur,y,talk,pts});
+  if(y){team.push(cur);if(team.length>=3)return party();return nextGuest()}
+  reveal(cur,pts);
+}
+function reveal(p,pts){
+  const r=$('rev'),fe=p.fe;
+  r.className='rev '+(fe?'fe':'fr');
+  r.innerHTML=`<p class="lead">${fe?'見送った結果…':'見送った…けど'}</p><h3>${fe?'やっぱりフレネミー！':'実は良い子だった…'}</h3>${av(p,{mood:fe?'smirk':'sad'})}
+  <div class="say"><small>${esc(p.n)}</small>${esc(p.bye[0])}</div><p class="nar">${esc(p.bye[1])}</p>
+  <div class="pts">眼力 ${pts>0?'+':''}${pts}</div><button id="revB">次の人を呼ぶ</button>`;
+  $('revB').onclick=()=>{r.classList.add('hide');nextGuest()};
+}
+$('yes').onclick=()=>decide(1);$('no').onclick=()=>decide(0);
+$('memoB').onclick=()=>$('sheet').classList.remove('hide');
+$('closeB').onclick=()=>$('sheet').classList.add('hide');
+$('sheet').onclick=e=>{if(e.target.id=='sheet')$('sheet').classList.add('hide')};
+
+function seat(w,p){return `<div class="p" data-w="${w}">${av(p).replace('<svg ','<svg preserveAspectRatio="xMidYMax meet" ')}<span class="nm">${esc(p.n)}</span></div>`}
+function party(){
+  go('party');score=4;si=0;
+  $('rowM').innerHTML=['k','s','d','r'].map(w=>seat(w,MEN[w])).join('');
+  $('rowW').innerHTML=[seat('me',ME)].concat(team.map((p,k)=>seat('t'+k,p))).join('');
+  meter();
+  steps=[['sys','恵比寿の和食ダイニング。4対4の合コンがはじまる',''],['k','幹事の健太です！今日はよろしく〜'],['s','翔です、乾杯しよ乾杯！'],['d','大輝です。…あ、メガネは伊達です'],['r','…蓮です。よろしくお願いします'],['me','かんぱーい！']];
+  crash=team.find(p=>p.fe)||null;
+  const turn=(p,k,lines)=>lines.forEach(([w,t])=>steps.push([w=='f'?'t'+k:w,t,p.n,p.fe&&w=='f']));
+  if(crash){
+    const k=team.indexOf(crash);
+    steps.push(['sys',`${crash.n} のターン`,crash.n]);
+    turn(crash,k,crash.sc);steps.push({d:crash.d});
+    turn(crash,k,crash.boom);
+    const others=team.filter(p=>p.fe&&p!==crash).map(p=>p.n);
+    if(others.length)steps.push(['sys',`${others.join('と')}も便乗して笑っている…`]);
+    steps.push({crash:1});
+  }else{
+    team.forEach((p,k)=>{steps.push(['sys',`${p.n} のターン`,p.n]);turn(p,k,p.sc);steps.push({d:p.d})});
+    steps.push({end:1});
+  }
+  $('nxt').textContent='次へ ▶';next();
+}
+function meter(){$('mt').style.width=score*10+'%';$('hv').textContent='♥'+score}
+function who(w){return w=='me'?ME:w[0]=='t'?team[+w[1]]:MEN[w]}
+function clear(){
+  const s=$('stage');s.querySelectorAll('.bub,.cap,.stamp').forEach(e=>e.remove());
+  s.querySelectorAll('.p.talk').forEach(e=>e.classList.remove('talk'));
+}
+function next(){
+  const st=steps[si++];
+  if(st===undefined)return;
+  if(st===null)return result();
+  clear();
+  if(st.crash){
+    score=0;meter();const s=$('stage');
+    s.querySelectorAll('.row.m .p').forEach((e,i)=>{e.style.animationDelay=i*.12+'s';e.classList.add('leave')});
+    s.classList.add('dead');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');
+    s.insertAdjacentHTML('beforeend',`<div class="stamp bad end">合コン終了<b>${esc(crash.n)}にぶち壊された</b></div>`);
+    $('turn').textContent='男性陣、全員帰宅';
+    steps.push(null);$('nxt').textContent='結果を見る ▶';return;
+  }
+  if(st.end){
+    const l=score>=9?'この後、2人でもう一軒どう？':score>=6?'今日楽しかった！また連絡するね':score>=3?'えっと…気をつけて帰ってね':'…あ、お会計こっちでやっとくね';
+    $('turn').textContent='締めのひと言';
+    say('k',l);steps.push(null);$('nxt').textContent='結果を見る ▶';return;
+  }
+  if(st.d!==undefined){
+    score=Math.max(0,Math.min(10,score+st.d));meter();
+    const bad=st.d<0,s=$('stage');
+    s.insertAdjacentHTML('beforeend',`<div class="stamp ${bad?'bad':'good'}">${bad?'邪魔された！':'ナイスアシスト！'}<b>♥ ${st.d>0?'+':''}${st.d}</b></div>`);
+    if(bad){s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake')}
+    return;
+  }
+  if(st[2]!==undefined)$('turn').textContent=st[2]?`${st[2]} のターン`:'乾杯';
+  if(st[0]=='sys'){$('stage').insertAdjacentHTML('beforeend',`<div class="cap">${esc(st[1])}</div>`);return}
+  say(st[0],st[1],st[3]);
+}
+function say(w,t,fe){
+  const p=who(w),s=$('stage'),el=s.querySelector(`.p[data-w="${w}"]`);
+  el.classList.add('talk');
+  const men='ksdr'.includes(w)&&w.length==1;
+  const b=document.createElement('div');
+  b.className='bub '+(men?'dn':'up')+(w=='me'?' mine':'')+(fe?' fe':'');
+  b.innerHTML=`<small>${esc(p.n)}</small>${esc(t)}`;
+  s.appendChild(b);
+  const sr=s.getBoundingClientRect(),er=el.getBoundingClientRect();
+  const cx=er.left+er.width/2-sr.left-b.offsetLeft;
+  b.style.setProperty('--tx',Math.max(22,Math.min(b.offsetWidth-22,cx))+'px');
+  if(men)b.style.top=(er.bottom-sr.top-6)+'px';
+  else b.style.bottom=(sr.bottom-er.top-14)+'px';
+}
+$('nxt').onclick=next;$('stage').onclick=next;
+function result(){
+  go('res');
+  const [t,s]=crash?['合コン崩壊',`${crash.n}にぶち壊された。乾杯から30分で男性陣は全員帰宅…`]:score>=9?['大成功！2軒目へ','健太さんと2人で二次会へ。最高の友達を選んだ夜。']
+    :score>=6?['まあまあ。連絡先はゲット','楽しかったけど、ちょっと削られた気もする。']
+    :score>=3?['なんか疲れた夜','帰りの電車で、今日のことを反芻してしまう…']
+    :['合コン崩壊','あなたの黒歴史だけが残った夜。'];
+  $('rT').textContent=t+`（♥${score}）`;$('rS').textContent=s;
+  $('who').innerHTML=[ME].concat(team).map(p=>av(p,{mood:p.fe?'smirk':p===ME&&crash?'sad':''})).join('');
+  const eye=logs.reduce((a,l)=>a+l.pts,0),tot=score*10+eye*5;
+  const rk=tot>=150?'伝説の検問官':tot>=110?'敏腕検問官':tot>=70?'見習い検問官':'ザル検問';
+  $('sum').innerHTML=`<div><b>♥${score}</b><small>合コン</small></div><div><b>${eye>0?'+':''}${eye}</b><small>眼力ポイント</small></div><div><b>${tot}</b><small>総合（♥×10＋眼力×5）</small></div><div style="grid-column:1/-1" class="rank">ランク：${rk}</div>`;
+  $('ans').innerHTML=logs.map(l=>`<div class="${l.p.fe?'fe':''}"><em>${l.pts>0?'+':''}${l.pts}</em><b>${esc(l.p.n)}</b> ${l.p.fe?'フレネミー':'フレンド'}<small>${l.y?'連れて行った':'見送った'}・質問${l.talk}回</small></div>`).join('');
+}
+$('start').onclick=start;$('again').onclick=start;
+}
+</script>
+</body>
+</html>
